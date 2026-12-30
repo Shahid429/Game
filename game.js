@@ -180,6 +180,7 @@ addEventListener('keydown', e => {
     if (s.mode === 'paused') resume(); else pause();
     return;
   }
+  if (e.code === 'KeyF' && !e.repeat) { meter.on = !meter.on; $('fps').hidden = !meter.on; return; }
   const act = KEYS[e.code];
   if (!act || e.ctrlKey || e.metaKey || e.altKey || (s.mode !== 'play' && s.mode !== 'hurt')) return;
   e.preventDefault(); usingPad = false;
@@ -311,9 +312,10 @@ function prompt(b, scale) {
     const k = clamp(c.t / c.win, 0, 1); hot = k >= PERFECT;
     // the band just outside the button is where a press counts as Perfect
     g.strokeStyle = 'rgb(240 194 79/.3)'; g.lineWidth = r * .52; g.beginPath(); g.arc(x, y, r * 1.28, 0, 7); g.stroke();
-    g.strokeStyle = hot ? '#ffd970' : '#fff'; g.lineWidth = 5 * scale;
-    g.shadowColor = hot ? '#ffb52e' : '#9fd0ff'; g.shadowBlur = 18;
-    g.beginPath(); g.arc(x, y, r * (1.02 + (1 - k) * 1.3), 0, 7); g.stroke(); g.shadowBlur = 0;
+    g.beginPath(); g.arc(x, y, r * (1.02 + (1 - k) * 1.3), 0, 7);
+    for (const [w, a] of [[17, .14], [10, .25], [5, 1]]) {
+      g.lineWidth = w * scale; g.strokeStyle = hot ? `rgb(255 ${a < 1 ? 181 : 217} ${a < 1 ? 46 : 112}/${a})` : `rgb(${a < 1 ? '159 208 255' : '255 255 255'}/${a})`; g.stroke();
+    }
   }
   g.strokeStyle = hot ? '#ffd970' : '#fff'; g.lineWidth = 6 * scale; g.lineCap = 'round'; g.lineJoin = 'round';
   glyph(act, x, y, 24 * scale);
@@ -321,7 +323,7 @@ function prompt(b, scale) {
   label(b.say + key, x, y + r * 2.05, 30 * scale, '#fff');
 }
 function draw(dt) {
-  const w = cv.clientWidth, d = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * d), H = Math.round(W * 9 / 16);
+  const w = cv.clientWidth, d = Math.min(devicePixelRatio || 1, 2), W = Math.min(1920, Math.round(w * d)), H = Math.round(W * 9 / 16);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
   g.setTransform(W / 1280, 0, 0, W / 1280, 0, 0);
@@ -355,7 +357,17 @@ function draw(dt) {
   const k = calm.matches || s.shake < .3 || s.mode === 'paused' ? 0 : s.shake * w / 1280;
   stage.style.transform = k ? `translate(${Math.sin(s.clock * 71) * k}px,${Math.cos(s.clock * 83) * k}px) scale(${1 + k / w * 2})` : '';
 }
+const meter = {on:false, n:0, t:0, film:0};
+if (film.requestVideoFrameCallback) film.requestVideoFrameCallback(function count() { meter.film++; film.requestVideoFrameCallback(count); });
+function measure(now) {
+  meter.n++;
+  if (now - meter.t < 500) return;
+  const per = 1000 / (now - meter.t);
+  $('fps').textContent = `Game ${Math.round(meter.n * per)} fps, film ${Math.round(meter.film * per)} fps, effects ${post.ok ? post.cv.width + 'px' : 'off'}`;
+  meter.n = meter.film = 0; meter.t = now;
+}
 function frame(now) {
+  if (meter.on) measure(now);
   const dt = Math.min(.1, (now - lastFrame) / 1000); lastFrame = now;
   pollPad();
   if (s.mode !== 'paused') step(dt);
@@ -373,12 +385,16 @@ on('mute', () => { muted = !muted; film.muted = muted; $('mute').textContent = m
 /* ---------- Load the whole film first, so rewinds never buffer ---------- */
 function ready() { for (const id of ['start','hard']) $(id).disabled = false; $('start').textContent = 'Start the fight'; $('start').focus(); }
 async function load() {
-  const url = 'media/colossus.mp4';
+  // phones get the 720p film: same 60 fps, less than half the download, easier to decode
+  const small = touch.matches && Math.min(screen.width, screen.height) < 600;
+  const url = small || (navigator.connection && navigator.connection.saveData) ? 'media/colossus-720.mp4' : 'media/colossus-1080.mp4';
   film.preservesPitch = film.webkitPreservesPitch = false;  // slow motion sounds slow
   film.addEventListener('loadeddata', ready, {once:true});
   film.addEventListener('error', () => { $('start').textContent = 'Could not load the film'; });
   try {
-    const res = await fetch(url); if (!res.ok) throw new Error(res.status);
+    let res = await fetch(url);
+    if (!res.ok) res = await fetch('media/colossus.mp4');   // until the new films are added
+    if (!res.ok) throw new Error(res.status);
     const reader = res.body.getReader(), parts = []; let got = 0;
     for (;;) {
       const {done, value} = await reader.read(); if (done) break;

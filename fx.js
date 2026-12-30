@@ -6,7 +6,11 @@
 class Film {
   constructor(canvas, video) {
     this.cv = canvas; this.video = video; this.ok = false; this.locked = false;
-    this.slow = 0; this.maxW = 1920; this.last = -1;
+    this.tier = 0; this.sum = 0; this.n = -60; this.before = 0;   // skip the first frames: start-up is always uneven
+    this.fresh = true; this.last = -1;
+    // upload a frame only when the film has really moved on
+    this.byFrame = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+    if (this.byFrame) { const next = () => { this.fresh = true; video.requestVideoFrameCallback(next); }; video.requestVideoFrameCallback(next); }
     const gl = this.gl = canvas.getContext('webgl2', {alpha:false, antialias:false, powerPreference:'high-performance'});
     if (!gl) return this.off();
     canvas.addEventListener('webglcontextlost', () => this.off());
@@ -55,19 +59,27 @@ class Film {
     this.ok = true;
   }
   off() { this.ok = false; this.cv.hidden = true; }
+  /* Aim for 60 fps: lower the internal resolution step by step, and give up the shader only if that isn't enough.
+     If a step doesn't help, the display itself is slow (e.g. a phone in low-power mode), so go back and stop. */
+  pace(dt) {
+    if (this.locked || ++this.n <= 0) return;
+    this.sum += dt; if (this.n < 50) return;
+    const avg = this.sum / this.n; this.sum = 0; this.n = -10;
+    if (this.before && avg > this.before * .87) { this.tier--; this.locked = true; if (avg > .045) this.off(); return; }
+    this.before = 0;
+    if (avg < .021) return;
+    if (this.tier < Film.SIZES.length - 1) { this.tier++; this.before = avg; }
+    else if (avg > .03) this.off();
+  }
   draw(dt, look) {
     const {gl, cv, video, u} = this;
     if (!this.ok || video.readyState < 2) return;
-    // step resolution down, then switch off, if the device can't keep up
-    if (!this.locked) {
-      this.slow = dt > .03 ? this.slow + dt : Math.max(0, this.slow - dt * .5);
-      if (this.slow > 1.5) { this.slow = 0; if (this.maxW > 1000) this.maxW = 960; else return this.off(); }
-    }
-    const W = Math.min(this.maxW, Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 2))), H = Math.round(W * 9 / 16);
+    this.pace(dt); if (!this.ok) return;
+    const W = Math.min(Film.SIZES[this.tier], Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 2))), H = Math.round(W * 9 / 16);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
-    if (video.currentTime !== this.last || video.seeking) {
+    if (this.byFrame ? this.fresh : video.currentTime !== this.last) {
       try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); } catch { return this.off(); }
-      gl.generateMipmap(gl.TEXTURE_2D); this.last = video.seeking ? -1 : video.currentTime;
+      gl.generateMipmap(gl.TEXTURE_2D); this.fresh = false; this.last = video.currentTime;
     }
     gl.uniform2f(u.px, 1 / W, 1 / H); gl.uniform2f(u.at, look.x / 1280, 1 - look.y / 720);
     for (const n of ['hit','flash','time','storm','hurt']) gl.uniform1f(u[n], look[n]);
@@ -75,8 +87,13 @@ class Film {
   }
 }
 
+Film.SIZES = [1920, 1440, 960];
+
 class Sparks {
   constructor() {
+    const c = this.puff = document.createElement('canvas'); c.width = c.height = 64;   // dust is one soft sprite, drawn many times
+    const p = c.getContext('2d'), f = p.createRadialGradient(32, 32, 0, 32, 32, 32);
+    f.addColorStop(0, 'rgb(176 176 180)'); f.addColorStop(1, 'rgb(176 176 180/0)'); p.fillStyle = f; p.fillRect(0, 0, 64, 64);
     this.bits = []; this.rings = [];
     this.drops = Array.from({length:130}, () => ({x:Math.random()*1500, y:Math.random()*720, z:.35+Math.random()*.65}));
   }
@@ -111,9 +128,8 @@ class Sparks {
       b.x += b.vx * dt; b.y += b.vy * dt;
       if (b.kind === 'dust') {
         b.vx *= 1 - 2 * dt; b.vy *= 1 - 2 * dt;
-        const r = b.r * (1.6 - k * .6) * 1.5, f = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, r);
-        f.addColorStop(0, `rgb(176 176 180/${k * .2})`); f.addColorStop(1, 'rgb(176 176 180/0)');
-        g.globalCompositeOperation = 'source-over'; g.fillStyle = f; g.fillRect(b.x - r, b.y - r, r * 2, r * 2);
+        const r = b.r * (1.6 - k * .6) * 1.5;
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = k * .2; g.drawImage(this.puff, b.x - r, b.y - r, r * 2, r * 2); g.globalAlpha = 1;
       } else if (b.kind === 'rock') {
         b.vy += 1300 * dt; b.spin += dt * 7;
         g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgb(150 150 152/${Math.min(1, k * 2)})`;
