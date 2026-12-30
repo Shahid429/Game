@@ -385,16 +385,14 @@ on('mute', () => { muted = !muted; film.muted = muted; $('mute').textContent = m
 /* ---------- Load the whole film first, so rewinds never buffer ---------- */
 function ready() { for (const id of ['start','hard']) $(id).disabled = false; $('start').textContent = 'Start the fight'; $('start').focus(); }
 async function load() {
-  // phones get the 720p film: same 60 fps, less than half the download, easier to decode
+  // phones get the 720p film: same 60 fps, a smaller download, easier to decode
   const small = touch.matches && Math.min(screen.width, screen.height) < 600;
   const url = small || (navigator.connection && navigator.connection.saveData) ? 'media/colossus-720.mp4' : 'media/colossus-1080.mp4';
   film.preservesPitch = film.webkitPreservesPitch = false;  // slow motion sounds slow
   film.addEventListener('loadeddata', ready, {once:true});
   film.addEventListener('error', () => { $('start').textContent = 'Could not load the film'; });
   try {
-    let res = await fetch(url);
-    if (!res.ok) res = await fetch('media/colossus.mp4');   // until the new films are added
-    if (!res.ok) throw new Error(res.status);
+    const res = await fetch(url); if (!res.ok) throw new Error(res.status);
     const reader = res.body.getReader(), parts = []; let got = 0;
     for (;;) {
       const {done, value} = await reader.read(); if (done) break;

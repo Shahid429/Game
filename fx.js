@@ -6,7 +6,7 @@
 class Film {
   constructor(canvas, video) {
     this.cv = canvas; this.video = video; this.ok = false; this.locked = false;
-    this.tier = 0; this.sum = 0; this.n = -60; this.before = 0;   // skip the first frames: start-up is always uneven
+    this.tier = 0; this.sum = 0; this.n = 0; this.wait = .5; this.before = 0;   // skip the first half second: start-up is always uneven
     this.fresh = true; this.last = -1;
     // upload a frame only when the film has really moved on
     this.byFrame = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
@@ -62,12 +62,14 @@ class Film {
   /* Aim for 60 fps: lower the internal resolution step by step, and give up the shader only if that isn't enough.
      If a step doesn't help, the display itself is slow (e.g. a phone in low-power mode), so go back and stop. */
   pace(dt) {
-    if (this.locked || ++this.n <= 0) return;
-    this.sum += dt; if (this.n < 50) return;
-    const avg = this.sum / this.n; this.sum = 0; this.n = -10;
+    if (this.locked) return;
+    if (this.wait > 0) { this.wait -= dt; return; }
+    this.sum += dt; this.n++; if (this.sum < .8) return;
+    const avg = this.sum / this.n; this.sum = this.n = 0; this.wait = .15;
     if (this.before && avg > this.before * .87) { this.tier--; this.locked = true; if (avg > .045) this.off(); return; }
     this.before = 0;
     if (avg < .021) return;
+    if (avg > .07) return this.off();                          // hopeless, don't make the player wait
     if (this.tier < Film.SIZES.length - 1) { this.tier++; this.before = avg; }
     else if (avg > .03) this.off();
   }
