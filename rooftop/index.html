@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reach the Rooftop</title>
+<meta name="claude:search" content="A short playable action mission built on cinematic footage, in the style of an interactive movie crossed with a light-gun shooter. The player holds to run through an overgrown ruined city, vaults and climbs on timed prompts, and aims and shoots at robots to reach a rooftop. Works with mouse and keyboard, touch and gamepad.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <div id="stage">
+    <video id="film" playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
+    <canvas id="post" aria-hidden="true"></canvas>
+    <canvas id="hud" aria-hidden="true"></canvas>
+  </div>
+
+  <p id="fps" hidden></p>
+  <div id="tools">
+    <button id="mute" type="button" aria-pressed="false">Sound on</button>
+    <button id="pause" type="button">Pause</button>
+  </div>
+
+  <div id="pad" aria-label="Touch controls">
+    <button type="button" data-act="run" aria-label="Run, hold"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 11l6-6 6 6"/></svg><span>Run</span></button>
+    <div class="face">
+      <button type="button" data-act="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 5l8 14H4z"/></svg><span>Jump</span></button>
+      <button type="button" data-act="dodge" aria-label="Dodge"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg><span>Dodge</span></button>
+    </div>
+  </div>
+</main>
+
+<section id="title" class="screen">
+  <div class="panel">
+    <h1>Reach the Rooftop</h1>
+    <p>The city went quiet and the forest moved in. So did the machines. Run, climb and shoot your way to the roof.</p>
+    <ul id="controls">
+      <li><b>↑</b><span>Run (hold)</span><kbd>W</kbd></li>
+      <li><b>△</b><span>Jump, climb</span><kbd>Space</kbd></li>
+      <li><b>◯</b><span>Dodge, cover</span><kbd>K</kbd></li>
+      <li><b>⌖</b><span>Aim and shoot</span><kbd>Mouse</kbd><i>touch the robot</i></li>
+      <li class="keys"><b>↻</b><span>Reload</span><kbd>R</kbd></li>
+    </ul>
+    <div class="row">
+      <button id="start" class="main" type="button" disabled>Loading</button>
+      <button id="hard" type="button" disabled>Start on hard</button>
+    </div>
+    <p class="small" id="best">Gamepads work too.</p>
+  </div>
+</section>
+
+<section id="paused" class="screen" hidden>
+  <div class="panel"><h2>Paused</h2>
+    <div class="row"><button id="resume" class="main" type="button">Resume</button><button id="quit" type="button">Quit to title</button></div>
+  </div>
+</section>
+
+<section id="over" class="screen" hidden>
+  <div class="panel"><h2>You went down</h2>
+    <p id="overtext"></p>
+    <div class="row"><button id="retry" class="main" type="button">Get up</button><button id="restart" type="button">Start over</button></div>
+  </div>
+</section>
+
+<section id="won" class="screen" hidden>
+  <div class="panel"><h2>Mission complete</h2>
+    <p id="rank"></p>
+    <dl id="stats"></dl>
+    <div class="row"><button id="again" class="main" type="button">Play again</button><button id="againhard" type="button">Play on hard</button></div>
+  </div>
+</section>
+<p id="live" class="sr" aria-live="assertive"></p>
+<script src="fx.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
