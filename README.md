@@ -1,7 +1,7 @@
 # Games
 
 - `/`: The Drowned Colossus, a boss fight
-- `/rooftop/`: Reach the Rooftop, a 3D third-person survival shooter
+- `/rooftop/`: Reach the Rooftop, a run, climb and shoot mission
 
 ## The Drowned Colossus
 
@@ -41,27 +41,15 @@ prompts. If you move a prompt in `BEATS`, its slow motion will show fewer frames
 
 ## Reach the Rooftop
 
-A real-time 3D game: move anywhere, sneak, shoot, reload, dodge and climb past robots to the rooftop. Only the closing scene is video.
+Same engine, plus free aiming: robots are tracked through the footage, and the mouse, a finger or the right stick aims.
 
-| Action | Keyboard and mouse | Touch | Gamepad |
-|---|---|---|---|
-| Move | W A S D | Left thumb joystick | Left stick |
-| Look, aim | Mouse, right button | Drag on the right, Aim button | Right stick, LT |
-| Fire | Left button | Fire button (drag on it to steer) | RT |
-| Reload | R | Reload | X |
-| Change weapon | 1 2 3, wheel or X | Swap | Y |
-| Sprint | Shift | Push the joystick past its edge | Press left stick |
-| Jump, climb, vault | Space | Up arrow | A |
-| Dodge | Q | Dodge | B |
-| Crouch | C | Crouch | Press right stick |
-| Strike | F | Strike | RB |
-| Medkit | H | + | D-pad up |
-| Pause | Esc or P | Pause | Start |
+| Action | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Run (hold) | W | Left stick or D-pad up |
+| Jump, climb | Space | ✕ / A |
+| Dodge, cover | K, C, S or left Shift | ◯ / B |
+| Aim and fire | Mouse, or arrow keys and J | Right stick, R1 or R2 |
+| Reload | R | ▢ / X |
+| Pause, frame rate | Esc, F | Options / Start |
 
-- `game.js`: rules, controls, robots' behaviour, story, display. Difficulty is in `LEVEL`, checkpoints in `STAGES`.
-- `actors.js`: survivor, robots and weapon numbers (`GUNS`, `KINDS`)
-- `world.js`: the level; `engine.js`: materials, collision, picture effects; `audio.js`: synthesised sound
-
-Picture quality drops by itself on slower devices.
-
-Credits: [three.js](https://threejs.org) (MIT, licence in `vendor/`); surface scans from Poly Haven and ambientCG (public domain); bark, leaf and grass textures from [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT).
+Everything to tune is at the top of `rooftop/game.js`: `BEATS` (prompts, fights and each robot's `track`), `LEVEL`, `MAG` and `RATE`.
